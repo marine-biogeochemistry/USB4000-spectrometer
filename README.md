@@ -14,7 +14,6 @@ watching and logging a live spectrum.
 | `usb4000.py` | Driver layer: open/close, wavelengths, integration time, `read()`, plus a simulated device with the same interface and a diagnostics report. Runs standalone as a connection check. |
 | `USB4000_abs_gui.py` | Single-beam absorbance: dark / reference / sample, absorbance spectrum, band values, CSV per measurement. |
 | `USB4000_monitor_gui.py` | Live streaming and logging: continuous plot, snapshots, CSV time series. |
-| `build_abs_gui.bat` | Builds the absorbance GUI into a standalone Windows exe. |
 | `make_abs_icon.py` | Generates `abs_icon.ico`. |
 | `tests/` | Headless tests that run against the simulated spectrometer — no hardware needed. |
 
@@ -108,27 +107,14 @@ spectra = df.iloc[:, 4:].to_numpy()
 A full 3840-pixel row is about 28 kB, so trim the wavelength range for long
 runs.
 
-## Building a standalone exe
+## Windows executable
 
-```
-pip install pyinstaller
-build_abs_gui.bat
-```
+A prebuilt `USB4000_Abs.exe` is attached to the
+[latest release](../../releases/latest). It needs no Python installed, but it
+still needs the spectrometer bound to a driver it can use — see
+[docs/windows-drivers.md](docs/windows-drivers.md).
 
-Produces `dist\USB4000_Abs.exe`, one self-contained file. `build_abs_gui.bat
-onedir` builds a folder instead, which starts much faster; `console` keeps a
-console window for tracebacks. Run the result from `dist\` — PyInstaller also
-leaves a copy under `build\` that cannot work.
-
-The script finds the environment's `python.exe` itself and copies
-`libusb-1.0.dll` in explicitly, because it is loaded through `ctypes` at run
-time and PyInstaller cannot detect it. Without it the exe starts and finds no
-spectrometer.
-
-If the build succeeds but the exe dies with `ImportError: DLL load failed
-while importing _ctypes`, the environment's `Library\bin` was not on `PATH`
-when PyInstaller ran, so `ffi.dll` was never bundled. The build script sets
-that itself; if you run PyInstaller by hand, activate the environment first.
+Building your own is not covered here; run it from Python instead.
 
 ## Tests
 

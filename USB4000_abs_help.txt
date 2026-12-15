@@ -184,5 +184,4 @@ usb4000.py              driver layer, shared with the monitor GUI
 USB4000_abs_gui.py      this program
 USB4000_monitor_gui.py  the streaming / logging program - a different tool,
                         for watching and recording a spectrum over time
-build_abs_gui.bat       builds the standalone exe
 install_USB4000_driver.bat   installs the USB driver (needs administrator)
