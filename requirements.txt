@@ -1,0 +1,16 @@
+# Core
+numpy
+seabreeze>=2.0            # add [pyseabreeze] for the libusb backend
+pyusb                     # needed by the pyseabreeze backend
+PySide6
+
+# USB4000_abs_gui.py
+matplotlib
+
+# USB4000_monitor_gui.py (falls back to matplotlib if absent, but is slow)
+pyqtgraph
+
+# Not on PyPI: libusb-1.0 is needed by pyseabreeze and comes from conda
+#   conda install -c conda-forge libusb
+# Building the standalone exe additionally needs:
+#   pyinstaller

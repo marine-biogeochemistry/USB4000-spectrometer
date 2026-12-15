@@ -1,0 +1,188 @@
+USB4000 SINGLE-BEAM ABSORBANCE
+==============================
+
+WHAT THIS PROGRAM IS
+--------------------
+A single-beam absorbance measurement on an Ocean Optics USB4000. Three
+spectra are taken down the same light path and combined:
+
+    A = -log10( (sample - dark) / (reference - dark) )
+
+Single beam means you move the cuvettes and the lamp yourself; there is no
+second beam and no shutter under program control. There is no pH or
+alkalinity calculation here - the program measures absorbance and reports it
+at whatever bands you name.
+
+
+1. CONNECTING
+-------------
+Backend     Leave this on "auto". It asks each seabreeze backend what it can
+            see before committing to one, which matters because the two find
+            devices differently (see TROUBLESHOOTING). seabreeze fixes its
+            backend the first time it is used, so changing this later means
+            restarting the program.
+Rescan      Look again for spectrometers.
+Diagnostics What is installed, which backend is loaded and what it can see.
+            This is the first thing to open when the spectrometer is missing.
+Simulated   Work with no hardware attached, against a synthetic spectrum.
+
+
+2. SETTING THE EXPOSURE
+-----------------------
+The USB4000 has no gain stage, so signal level is integration time.
+
+Integration time    Longer means more signal and more dark current.
+Avg frames          Frames averaged inside one grab. Noise falls as the
+                    square root of this; the grab takes that many times as
+                    long.
+Boxcar half-width   Moving average across neighbouring pixels. 0 leaves the
+                    spectrum alone. Smoothing across a narrow feature
+                    flattens it, so keep this well below your band width.
+
+Auto Integration Time walks the exposure until the LIGHT fills about 65 % of
+the range left above the dark floor, then rounds to the nearest millisecond.
+Run it with the blank in the beam and the lamp on, BEFORE taking any spectra.
+
+How it works, since the number it reports matters: peak counts are
+pedestal + (dark current + photons) x integration time, a straight line. Two
+unsaturated exposures give its slope and its intercept, and the next
+integration time is then solved rather than guessed - usually two or three
+exposures in total. The intercept IS the floor, measured rather than assumed,
+which matters because with the lamp on the lowest pixels carry stray light
+rather than dark: the same 2 s exposure can read a "floor" of 2500 counts in
+the dark and 18000 counts with the lamp on.
+
+It stops at 2 s. If the peak is still far short it says the light is too dim
+and what to check; if it is still saturated at the shortest exposure the
+spectrometer allows, it says there is too much light.
+
+When it settles it offers to take the dark straight away. Take it: a dark is
+pedestal plus dark current times integration time, so it belongs to that one
+exposure, and any dark taken before the exposure changed no longer applies.
+
+Changing the integration time invalidates a dark and a reference you have
+already taken, because the dark floor moves with it. The log says so when it
+happens. Retake all three.
+
+Live preview is a continuously updated trace on the raw plot, for setting the
+exposure and lining up the optics. It is not stored and takes no part in the
+absorbance.
+
+
+3. TAKING A MEASUREMENT
+-----------------------
+Three grabs, in any order, all at the same integration time:
+
+Grab dark       Lamp off or blocked. A dark is pedestal plus dark current
+                times integration time, so it belongs to the exposure it was
+                taken at.
+Grab reference  Blank in the beam, lamp on.
+Grab sample     Sample in the beam, lamp on.
+
+The absorbance is recomputed after every grab, and the plot and the tables
+follow. A grab whose peak is within 8 % of full scale is flagged in the log -
+reduce the integration time and retake all three.
+
+On the simulated device a Simulation group appears on the Exposure panel with
+lamp blocked / blank / sample, so the sequence can be walked through with no
+hardware.
+
+
+4. READING THE NUMBERS
+----------------------
+Band 1, Band 2, Baseline are where the absorbance is read off. They default
+to mCP's 434, 578 and 690 nm, but nothing in this program is tied to a dye -
+set them to whatever you are measuring.
+
+Band half-width      Each band is the mean over centre +/- this. Averaging a
+                     few pixels is what makes the number worth quoting; one
+                     pixel off a 3840-pixel detector carries its own noise.
+Min reference signal Pixels where the reference carries less than this
+                     fraction of its own peak are left blank instead of being
+                     turned into an absorbance. Past the ends of the lamp's
+                     range both spectra are noise about zero and their ratio
+                     is noise of order one, which otherwise swamps the y-axis
+                     and poisons any band average reaching into it. 0 keeps
+                     every pixel.
+
+The baseline is subtracted from both bands. It belongs where the sample does
+not absorb but the lamp still has output - a baseline taken in the tail of
+the spectrum is mostly noise.
+
+Under the plots:
+  Raw counts   the dark, reference and sample counts at each band
+  Measurement  absorbance, baseline-corrected absorbance and %T, with the
+               band 1 / band 2 ratio underneath
+
+
+5. THE PLOTS
+------------
+The toolbar is matplotlib's own: home, back, forward, pan, zoom, save.
+
+X / Auto     Tick Auto to let the plots follow the data. Untick to hold them
+             to the range in the boxes, which is the way to cut off the ends
+             of the spectrum where the lamp has no output. The range is
+             re-applied after every grab, so a measurement cannot quietly
+             undo it.
+
+
+6. SAVING
+---------
+Save measurement writes one CSV per measurement: wavelength, the three raw
+spectra and the absorbance, with the settings and the band values in a '#'
+header. Straight into pandas with
+
+    pd.read_csv(path, comment='#')
+
+Sample name goes into the file name and the header; Notes is free text.
+
+
+7. TROUBLESHOOTING
+------------------
+Nothing found
+    Open Diagnostics first. It reports the interpreter, the packages, which
+    backend loaded and what each can see.
+
+    On Windows the spectrometer must be bound to a driver seabreeze can use.
+    Check with:
+
+        Get-PnpDevice | Where-Object InstanceId -like '*VID_2457*' |
+            Format-List FriendlyName, Status, Class, Service, InstanceId
+
+      no rows            not enumerating - cable, port or power
+      Other devices      no driver installed at all
+      Service NIVIUSBK   NI-VISA has it; seabreeze cannot see it
+      Service WinUsb     bound correctly
+
+    The two backends then differ:
+
+      cseabreeze   finds devices by the Ocean Optics device interface GUID
+                   {DBBAD306-...}, which only seabreeze's own OOI_USB4000.inf
+                   registers. A device bound by the NI-VISA WinUSB inf
+                   publishes NI's GUID instead and stays invisible.
+      pyseabreeze  goes through libusb, which claims any device whose driver
+                   service is WinUSB whatever the GUID. It therefore works
+                   with the NI-VISA binding left in place, so LabVIEW and
+                   this program can share the instrument. It needs pyusb and
+                   libusb-1.0.dll:  conda install -c conda-forge libusb
+
+Absorbance is noisy or wildly negative
+    Raise Min reference signal, or narrow the X range to where the lamp has
+    output. Check the reference was taken with the lamp on.
+
+Absorbance drifts between measurements
+    Lamp warm-up, or the detector warming. Retake the dark and the reference.
+
+Everything saturates
+    Reduce the integration time, or use Auto Integration Time with the blank
+    in the beam.
+
+
+8. FILES
+--------
+usb4000.py              driver layer, shared with the monitor GUI
+USB4000_abs_gui.py      this program
+USB4000_monitor_gui.py  the streaming / logging program - a different tool,
+                        for watching and recording a spectrum over time
+build_abs_gui.bat       builds the standalone exe
+install_USB4000_driver.bat   installs the USB driver (needs administrator)
