@@ -1,0 +1,24 @@
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Driver files are not redistributed here - see docs/windows-drivers.md
+USB4000/
+seabreeze_drivers/
+seabreeze-windows-driver-files.zip
+drivers/
+
+# Measurements and working files
+*.csv
+!docs/example_*.csv
+backup/
+.ipynb_checkpoints/
+.vscode/
