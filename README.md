@@ -138,7 +138,6 @@ Python 3.12, seabreeze 2.11, PySide6 6.11, numpy 2.4, matplotlib, pyqtgraph
 
 ## Credits
 
-Conceived and directed by **Michael Ellwood**, Australian National University.
-The code was written by Claude (Anthropic) to his design and direction.
+Conceived and directed by Michael Ellwood with the code was written by Claude (Anthropic) to his design and direction.
 
 Licensed under the MIT License — see [LICENSE](LICENSE).
